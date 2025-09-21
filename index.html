@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>مولفا للتطريز - تحويل الصور</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-900">
+  <div class="max-w-xl mx-auto py-10 px-6">
+    <h1 class="text-3xl font-bold text-center mb-6">🧵 محوّل الصور إلى ملفات تطريز</h1>
+
+    <div class="bg-white p-6 rounded-xl shadow-md space-y-4">
+      <input id="fileInput" type="file" accept="image/*" class="block w-full border rounded p-2"/>
+      <button id="uploadBtn" class="bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition w-full">
+        رفع الصورة وتحويلها
+      </button>
+
+      <div id="loading" class="hidden text-center text-gray-600">⏳ جارٍ التحويل...</div>
+
+      <!-- معاينة -->
+      <div id="preview" class="hidden mt-6 p-4 bg-white shadow rounded-lg">
+        <h3 class="text-lg font-bold mb-2">معاينة التطريز:</h3>
+        <div id="svgContainer" class="border p-2 overflow-auto max-h-96"></div>
+      </div>
+
+      <!-- الروابط -->
+      <div id="result" class="hidden mt-4 space-y-2">
+        <a id="dstLink" class="bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition block text-center">⬇️ تحميل DST</a>
+        <a id="dseLink" class="bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition block text-center">⬇️ تحميل DSE</a>
+        <a id="dteLink" class="bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition block text-center">⬇️ تحميل DTE</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const uploadBtn = document.getElementById("uploadBtn");
+    const fileInput = document.getElementById("fileInput");
+    const loading = document.getElementById("loading");
+    const result = document.getElementById("result");
+    const preview = document.getElementById("preview");
+    const downloadLink = document.getElementById("downloadLink");
+
+    uploadBtn.onclick = async () => {
+      if (!fileInput.files.length) {
+        alert("اختر صورة أولاً");
+        return;
+      }
+
+      loading.classList.remove("hidden");
+      result.classList.add("hidden");
+      preview.classList.add("hidden");
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      const response = await fetch("/convert", {
+        method: "POST",
+        body: formData
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+
+        function setDownload(linkId, b64, name) {
+          const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]);
+          const url = URL.createObjectURL(blob);
+          const link = document.getElementById(linkId);
+          link.href = url;
+          link.download = name;
+        }
+
+        setDownload("dstLink", data.dst, "output.dst");
+        setDownload("dseLink", data.dse, "output.dse");
+        setDownload("dteLink", data.dte, "output.dte");
+
+        // عرض الـ SVG Preview
+        document.getElementById("svgContainer").innerHTML = data.svg;
+        preview.classList.remove("hidden");
+
+        result.classList.remove("hidden");
+      } else {
+        alert("حدث خطأ أثناء التحويل ❌");
+      }
+
+      loading.classList.add("hidden");
+    };
+  </script>
+</body>
+</html>
